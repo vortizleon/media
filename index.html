@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What I'm watching, reading and playing</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1c1a; --muted: #77736d; --card: #efece7; --line: #e3dfd8; --accent: #b4532a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161514; --fg: #ece9e4; --muted: #9a958d; --card: #24221f; --line: #302d29; --accent: #e9875a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 2rem; margin: 0 0 .25em; letter-spacing: -.02em; }
+  .lede { color: var(--muted); margin: 0 0 1.5em; }
+  .counts { display: flex; flex-wrap: wrap; gap: .4em 1.2em; color: var(--muted); font-size: .9rem; margin-bottom: 1.5em; }
+  .counts b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5em; margin-bottom: 2em; position: sticky; top: 0; background: var(--bg); padding: .6em 0; z-index: 2; border-bottom: 1px solid var(--line); }
+  .bar button { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 999px; padding: .35em .9em; font: inherit; font-size: .9rem; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .bar input { margin-left: auto; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 999px; padding: .35em .9em; font: inherit; font-size: .9rem; min-width: 180px; }
+  h2 { font-size: 1.15rem; margin: 2em 0 .8em; }
+  h2 span, h3 span { color: var(--muted); font-weight: 400; }
+  h2 { padding-top: .4em; }
+  h3 { font-size: .95rem; margin: 1.6em 0 .7em; display: flex; align-items: center; gap: .5em; }
+  h3 i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 18px 14px; }
+  .item { min-width: 0; }
+  /* Every card is the same: a 2:3 cover, two lines of title, two one-line details. */
+  .cover { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; background: var(--card); display: flex; align-items: center; justify-content: center; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 1em .8em; color: #fff; background: linear-gradient(160deg, #5b5750, #2b2926); }
+  .ph.article { background: linear-gradient(160deg, #ff6719, #3a1a0a); }
+  .ph.video { background: linear-gradient(160deg, #e62117, #2a0705); }
+  .ph small { font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+  .ph strong { font-size: .9rem; line-height: 1.25; margin-top: .5em; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .tags { position: absolute; top: 7px; left: 7px; right: 7px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+  .tag { font-size: .66rem; font-weight: 700; letter-spacing: .03em; padding: .2em .6em; border-radius: 999px; color: #fff; background: var(--c, #555); box-shadow: 0 1px 4px rgba(0,0,0,.35); line-height: 1.4; }
+  .tag.src { background: rgba(20,20,20,.78); backdrop-filter: blur(4px); }
+  .title { font-weight: 600; font-size: .88rem; margin-top: .5em; line-height: 1.25; height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .title a { color: inherit; text-decoration: none; }
+  .title a:hover { text-decoration: underline; }
+  .meta { color: var(--muted); font-size: .76rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stars { color: var(--accent); letter-spacing: .05em; }
+  footer { margin-top: 4em; color: var(--muted); font-size: .8rem; }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>What I'm watching, reading and playing</h1>
+  <p class="lede">Books, anime, shows, movies, games and the odd video, kept in my notes.</p>
+  <div class="counts" id="counts"></div>
+  <div class="bar" id="bar"></div>
+  <div id="list"></div>
+  <footer id="updated"></footer>
+</main>
+<script>
+const ITEMS = [{"type": "anime", "title": "Black Butler", "status": "done", "cover": "covers/anime-black-butler.jpg"}, {"type": "anime", "title": "Black Clover", "status": "done", "cover": "covers/anime-black-clover.jpg"}, {"type": "anime", "title": "Blue Exorcist", "status": "done", "cover": "covers/anime-blue-exorcist.jpg"}, {"type": "anime", "title": "Blue Lock", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-blue-lock.jpg"}, {"type": "anime", "title": "Bungo Stray Dogs", "status": "queued", "cover": "covers/anime-bungo-stray-dogs.jpg"}, {"type": "anime", "title": "Bunny Girl Senpai", "status": "done", "cover": "covers/anime-bunny-girl-senpai.jpg"}, {"type": "anime", "title": "Chainsaw Man", "status": "queued", "cover": "covers/anime-chainsaw-man.jpg"}, {"type": "anime", "title": "Classroom of the Elite", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-classroom-of-the-elite.jpg"}, {"type": "anime", "title": "Cyberpunk - Edgerunners", "status": "queued", "cover": "covers/anime-cyberpunk-edgerunners.jpg"}, {"type": "anime", "title": "Dan Da Dan", "status": "done", "cover": "covers/anime-dan-da-dan.jpg"}, {"type": "anime", "title": "Death Note", "status": "done", "cover": "covers/anime-death-note.jpg"}, {"type": "anime", "title": "Demon Slayer", "status": "done", "cover": "covers/anime-demon-slayer.jpg"}, {"type": "anime", "title": "Devilman Crybaby", "status": "done", "cover": "covers/anime-devilman-crybaby.jpg"}, {"type": "anime", "title": "Dr Stone", "status": "done", "cover": "covers/anime-dr-stone.jpg"}, {"type": "anime", "title": "Erased", "status": "done", "cover": "covers/anime-erased.jpg"}, {"type": "anime", "title": "Food Wars", "status": "done", "cover": "covers/anime-food-wars.jpg"}, {"type": "anime", "title": "Fullmetal Alchemist", "status": "done", "cover": "covers/anime-fullmetal-alchemist.jpg"}, {"type": "anime", "title": "Gachiakuta", "status": "done", "cover": "covers/anime-gachiakuta.jpg"}, {"type": "anime", "title": "Gintama", "status": "done", "cover": "covers/anime-gintama.jpg"}, {"type": "anime", "title": "Haikyuu", "status": "done", "cover": "covers/anime-haikyuu.jpg"}, {"type": "anime", "title": "Hell's Paradise", "status": "done", "cover": "covers/anime-hell-s-paradise.jpg"}, {"type": "anime", "title": "Hunter x Hunter", "status": "done", "cover": "covers/anime-hunter-x-hunter.jpg"}, {"type": "anime", "title": "Jujutsu Kaisen", "status": "done", "cover": "covers/anime-jujutsu-kaisen.jpg"}, {"type": "anime", "title": "Kakegurui", "status": "done", "cover": "covers/anime-kakegurui.jpg"}, {"type": "anime", "title": "Kamikatsu", "status": "done", "cover": "covers/anime-kamikatsu.jpg"}, {"type": "anime", "title": "Kotoura-san", "status": "done", "cover": "covers/anime-kotoura-san.jpg"}, {"type": "anime", "title": "Liar Liar", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-liar-liar.jpg"}, {"type": "anime", "title": "Love Is War", "status": "queued", "cover": "covers/anime-love-is-war.jpg"}, {"type": "anime", "title": "Made in Abyss", "status": "done", "cover": "covers/anime-made-in-abyss.jpg"}, {"type": "anime", "title": "Masamune's Revenge", "status": "queued", "cover": "covers/anime-masamune-s-revenge.jpg"}, {"type": "anime", "title": "Mob Psycho 100", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-mob-psycho-100.jpg"}, {"type": "anime", "title": "Monster", "status": "done", "cover": "covers/anime-monster.jpg"}, {"type": "anime", "title": "Mushoku Tensei", "status": "done", "cover": "covers/anime-mushoku-tensei.jpg"}, {"type": "anime", "title": "My Hero Academia", "status": "queued", "cover": "covers/anime-my-hero-academia.jpg"}, {"type": "anime", "title": "Nanatsu no Taizai", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-nanatsu-no-taizai.jpg"}, {"type": "anime", "title": "Naruto", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-naruto.jpg"}, {"type": "anime", "title": "Noragami", "status": "done", "cover": "covers/anime-noragami.jpg"}, {"type": "anime", "title": "One Piece", "status": "in-progress", "cover": "covers/anime-one-piece.jpg"}, {"type": "anime", "title": "Oshi no Ko", "status": "done", "cover": "covers/anime-oshi-no-ko.jpg"}, {"type": "anime", "title": "Ouran High School Host Club", "status": "done", "cover": "covers/anime-ouran-high-school-host-club.jpg"}, {"type": "anime", "title": "Psycho-Pass", "status": "done", "cover": "covers/anime-psycho-pass.jpg"}, {"type": "anime", "title": "Ranking of Kings", "status": "done", "cover": "covers/anime-ranking-of-kings.jpg"}, {"type": "anime", "title": "Record of Ragnarok", "status": "done", "cover": "covers/anime-record-of-ragnarok.jpg"}, {"type": "anime", "title": "Reincarnation of the Strongest Exorcist", "status": "queued", "cover": "covers/anime-reincarnation-of-the-strongest-exorcist.jpg"}, {"type": "anime", "title": "Rent a Girlfriend", "status": "done", "cover": "covers/anime-rent-a-girlfriend.jpg"}, {"type": "anime", "title": "Rosario to Vampire", "status": "done", "cover": "covers/anime-rosario-to-vampire.jpg"}, {"type": "anime", "title": "Saiki K", "status": "rewatching", "finished": "2026-12-08", "cover": "covers/anime-saiki-k.jpg"}, {"type": "anime", "title": "Sakamoto Days", "status": "done", "cover": "covers/anime-sakamoto-days.jpg"}, {"type": "anime", "title": "Samurai Champloo", "status": "done", "cover": "covers/anime-samurai-champloo.jpg"}, {"type": "anime", "title": "Shingeki no Kyojin", "status": "done", "cover": "covers/anime-shingeki-no-kyojin.jpg"}, {"type": "anime", "title": "Skip and Loafer", "status": "done", "cover": "covers/anime-skip-and-loafer.jpg"}, {"type": "anime", "title": "Slime", "status": "done", "cover": "covers/anime-slime.jpg"}, {"type": "anime", "title": "Spy x Family", "status": "queued", "cover": "covers/anime-spy-x-family.jpg"}, {"type": "anime", "title": "The Apothecary Diaries", "status": "done", "cover": "covers/anime-the-apothecary-diaries.jpg"}, {"type": "anime", "title": "The Devil Is a Part-Timer", "status": "done", "cover": "covers/anime-the-devil-is-a-part-timer.jpg"}, {"type": "anime", "title": "The Promised Neverland", "status": "done", "cover": "covers/anime-the-promised-neverland.jpg"}, {"type": "anime", "title": "To Love Ru", "status": "queued", "cover": "covers/anime-to-love-ru.jpg"}, {"type": "anime", "title": "To Your Eternity", "status": "done", "cover": "covers/anime-to-your-eternity.jpg"}, {"type": "anime", "title": "Tokyo Revengers", "status": "done", "cover": "covers/anime-tokyo-revengers.jpg"}, {"type": "anime", "title": "Trillion Game", "status": "done", "cover": "covers/anime-trillion-game.jpg"}, {"type": "anime", "title": "Trinity Seven", "status": "done", "cover": "covers/anime-trinity-seven.jpg"}, {"type": "anime", "title": "Vinland Saga", "status": "done", "finished": "2026-11-07", "cover": "covers/anime-vinland-saga.jpg"}, {"type": "anime", "title": "Wind Breaker", "status": "done", "cover": "covers/anime-wind-breaker.jpg"}, {"type": "anime", "title": "Zom 100", "status": "queued", "cover": "covers/anime-zom-100.jpg"}, {"type": "article", "title": "How to Start Researching as a Hobby", "creator": "Sarah Schauer", "status": "done", "finished": "2026-11-07", "source": "Substack (sarahschauer.substack.com)", "url": "https://sarahschauer.substack.com/p/how-to-start-to-researching-as-a"}, {"type": "article", "title": "The Illusion of Permanence", "status": "in-progress", "source": "Substack (yesherabgye.com)", "url": "https://www.yesherabgye.com/p/the-illusion-of-permanence"}, {"type": "book", "title": "1984", "creator": "George Orwell", "status": "done", "finished": "2026-11-07", "cover": "covers/book-1984.jpg"}, {"type": "book", "title": "Ars Notoria", "status": "queued", "cover": "covers/book-ars-notoria.jpg"}, {"type": "book", "title": "Así habló Zaratustra", "creator": "Friedrich Nietzsche", "status": "queued", "cover": "covers/book-as-habl-zaratustra.jpg"}, {"type": "book", "title": "Brave New World", "creator": "Aldous Leonard Huxley", "status": "in-progress", "cover": "covers/book-brave-new-world.jpg"}, {"type": "book", "title": "Crimen y castigo", "creator": "Fiódor Dostoievski", "status": "queued", "cover": "covers/book-crimen-y-castigo.jpg"}, {"type": "book", "title": "Cumbres borrascosas", "creator": "Emily Brontë", "status": "queued", "cover": "covers/book-cumbres-borrascosas.jpg"}, {"type": "book", "title": "Designing Data-Intensive Applications", "creator": "Martin Kleppmann", "status": "in-progress", "cover": "covers/book-designing-data-intensive-applications.jpg"}, {"type": "book", "title": "Diarios de Adán y Eva", "creator": "Mark Twain", "status": "done", "finished": "2026-11-07", "cover": "covers/book-diarios-de-ad-n-y-eva.jpg"}, {"type": "book", "title": "Discurso sobre el origen de la desigualdad entre los hombres", "creator": "Jean-Jacques Rousseau", "status": "queued", "cover": "covers/book-discurso-sobre-el-origen-de-la-desigualdad-entre-los-hombres.jpg"}, {"type": "book", "title": "Do Hard Things", "creator": "Steve Magness", "status": "queued", "cover": "covers/book-do-hard-things.jpg"}, {"type": "book", "title": "Edipo rey", "creator": "Muñoz Jara, Ascensión & Sófocles", "status": "done", "finished": "2026-11-07", "cover": "covers/book-edipo-rey.jpg"}, {"type": "book", "title": "El Anticristo", "creator": "Friedrich Nietzsche", "status": "queued", "cover": "covers/book-el-anticristo.jpg"}, {"type": "book", "title": "El Kybalion", "creator": "Tres Iniciados", "status": "done", "finished": "2026-11-07", "cover": "covers/book-el-kybalion.jpg"}, {"type": "book", "title": "El Manifiesto Comunista", "creator": "Karl Marx & Friedrich Engels", "status": "queued", "cover": "covers/book-el-manifiesto-comunista.jpg"}, {"type": "book", "title": "El Principito", "creator": "Antoine de Saint-Exupéry, Erika Pamela Santana Elizalde & Jadira Baldelamar Trejo", "status": "done", "finished": "2026-11-07", "cover": "covers/book-el-principito.jpg"}, {"type": "book", "title": "El Príncipe Feliz y otros cuentos", "creator": "Oscar Wilde", "status": "done", "finished": "2026-11-07", "cover": "covers/book-el-pr-ncipe-feliz-y-otros-cuentos.jpg"}, {"type": "book", "title": "El capitán salió a comer y los marineros tomaron el barco", "creator": "Charles Bukowski", "status": "done", "finished": "2026-11-07", "cover": "covers/book-el-capit-n-sali-a-comer-y-los-marineros-tomaron-el-barco.jpg"}, {"type": "book", "title": "El jugador", "creator": "Fyodor Dostoevsky", "status": "queued", "cover": "covers/book-el-jugador.jpg"}, {"type": "book", "title": "El lobo estepario", "creator": "Hermann Hesse", "status": "queued", "cover": "covers/book-el-lobo-estepario.jpg"}, {"type": "book", "title": "El retrato de Dorian Gray", "creator": "Oscar Wilde", "status": "done", "finished": "2026-11-07", "cover": "covers/book-el-retrato-de-dorian-gray.jpg"}, {"type": "book", "title": "El señor de las moscas", "creator": "William Golding", "status": "queued", "cover": "covers/book-el-se-or-de-las-moscas.jpg"}, {"type": "book", "title": "El silencio de los corderos", "creator": "Thomas Harris", "status": "queued", "cover": "covers/book-el-silencio-de-los-corderos.jpg"}, {"type": "book", "title": "El túnel", "creator": "Ernesto Sabato", "status": "done", "cover": "covers/book-el-t-nel.jpg"}, {"type": "book", "title": "Humano demasiado humano", "creator": "Friedrich Nietzsche", "status": "queued", "cover": "covers/book-humano-demasiado-humano.jpg"}, {"type": "book", "title": "Hábitos atómicos", "creator": "James Clear", "status": "queued", "cover": "covers/book-h-bitos-at-micos.jpg"}, {"type": "book", "title": "La Guerra del Arte", "creator": "Steven Pressfield", "status": "done", "cover": "covers/book-la-guerra-del-arte.jpg"}, {"type": "book", "title": "La Metamorfosis", "creator": "Franz Kafka", "status": "done", "finished": "2026-11-07", "cover": "covers/book-la-metamorfosis.jpg"}, {"type": "book", "title": "Las puertas de la percepción", "creator": "Aldous Huxley", "status": "queued", "cover": "covers/book-las-puertas-de-la-percepci-n.jpg"}, {"type": "book", "title": "Más allá del bien y del mal", "creator": "Friedrich Nietzsche", "status": "queued", "cover": "covers/book-m-s-all-del-bien-y-del-mal.jpg"}, {"type": "book", "title": "Noches blancas", "creator": "Fiódor Dostoievski", "status": "queued", "cover": "covers/book-noches-blancas.jpg"}, {"type": "book", "title": "Planilandia", "creator": "Edwin Abbott", "status": "queued", "cover": "covers/book-planilandia.jpg"}, {"type": "book", "title": "Rebelión en la granja", "creator": "George Orwell", "status": "queued", "cover": "covers/book-rebeli-n-en-la-granja.jpg"}, {"type": "book", "title": "Robinson Cruzoe", "creator": "Daniel Defoe", "status": "done", "finished": "2026-11-07", "cover": "covers/book-robinson-cruzoe.jpg"}, {"type": "book", "title": "Sapiens", "creator": "Yuval Noah Harari", "status": "queued", "cover": "covers/book-sapiens.jpg"}, {"type": "book", "title": "Sun Tzu, el arte de la guerra", "creator": "Sun Tzu", "status": "done", "finished": "2026-11-07", "cover": "covers/book-sun-tzu-el-arte-de-la-guerra.jpg"}, {"type": "book", "title": "The 7 Habits of Highly Effective People", "creator": "Stephen R. Covey", "status": "queued", "cover": "covers/book-the-7-habits-of-highly-effective-people.jpg"}, {"type": "book", "title": "The Game of Logic", "creator": "Lewis Carroll", "status": "queued", "cover": "covers/book-the-game-of-logic.jpg"}, {"type": "book", "title": "The John Steinbeck Classics Collection", "creator": "John Steinbeck", "status": "queued", "cover": "covers/book-the-john-steinbeck-classics-collection.jpg"}, {"type": "book", "title": "The Like Switch: An Ex-FBI Agent's Guide to Influencing, Attracting, and Winning People Over", "creator": "Schafer, Jack; Karlins, Marvin", "status": "queued", "cover": "covers/book-the-like-switch-an-ex-fbi-agent-s-guide-to-influencing-attracting-and-winning-people-over.jpg"}, {"type": "book", "title": "The Murders in the Rue Morgue", "creator": "Edgar Allan Poe", "status": "queued", "cover": "covers/book-the-murders-in-the-rue-morgue.jpg"}, {"type": "book", "title": "The Picture of Dorian Gray", "creator": "Oscar Wilde", "status": "done", "finished": "2026-11-07", "cover": "covers/book-the-picture-of-dorian-gray.jpg"}, {"type": "book", "title": "Thinking in Systems", "creator": "Donella Meadows", "status": "in-progress", "cover": "covers/book-thinking-in-systems.jpg"}, {"type": "book", "title": "Tokio Blues", "creator": "Haruki Murakami", "status": "in-progress", "cover": "covers/book-tokio-blues.jpg"}, {"type": "book", "title": "Win the Inside Game", "creator": "Steve Magness", "status": "queued"}, {"type": "book", "title": "Your Brain on Art", "creator": "Susan Magsamen", "status": "queued", "cover": "covers/book-your-brain-on-art.jpg"}, {"type": "game", "title": "Age of Empires: The Age of Kings", "creator": "Backbone Entertainment", "status": "done", "platform": "Nintendo DS", "cover": "covers/game-age-of-empires-the-age-of-kings.jpg"}, {"type": "game", "title": "Banjo-Kazooie", "creator": "Rare", "status": "done", "cover": "covers/game-banjo-kazooie.jpg"}, {"type": "game", "title": "FarmVille", "creator": "Zynga", "status": "done", "platform": "Facebook", "cover": "covers/game-farmville.jpg"}, {"type": "game", "title": "Grand Theft Auto: San Andreas", "creator": "Rockstar North", "status": "done", "cover": "covers/game-grand-theft-auto-san-andreas.jpg"}, {"type": "game", "title": "Grand Theft Auto IV", "creator": "Rockstar North", "status": "done", "cover": "covers/game-grand-theft-auto-iv.jpg"}, {"type": "game", "title": "Guitar Hero", "creator": "Harmonix", "status": "done", "cover": "covers/game-guitar-hero.jpg"}, {"type": "game", "title": "Habbo", "creator": "Sulake", "status": "done", "platform": "Browser", "cover": "covers/game-habbo.jpg"}, {"type": "game", "title": "Mario Kart DS", "creator": "Nintendo", "status": "done", "platform": "Nintendo DS", "cover": "covers/game-mario-kart-ds.jpg"}, {"type": "game", "title": "Mario Kart Wii", "creator": "Nintendo", "status": "done", "platform": "Wii", "cover": "covers/game-mario-kart-wii.jpg"}, {"type": "game", "title": "Mario Party DS", "creator": "Hudson Soft", "status": "done", "platform": "Nintendo DS", "cover": "covers/game-mario-party-ds.jpg"}, {"type": "game", "title": "Mega Man", "creator": "Capcom", "status": "done", "cover": "covers/game-mega-man.jpg"}, {"type": "game", "title": "Mortal Kombat", "creator": "Midway", "status": "done", "platform": "Super Nintendo or Nintendo 64", "cover": "covers/game-mortal-kombat.jpg"}, {"type": "game", "title": "Need for Speed: Most Wanted", "creator": "EA Canada", "status": "done", "cover": "covers/game-need-for-speed-most-wanted.jpg"}, {"type": "game", "title": "New Super Mario Bros. Wii", "creator": "Nintendo", "status": "done", "platform": "Wii", "cover": "covers/game-new-super-mario-bros-wii.jpg"}, {"type": "game", "title": "New Super Mario Bros.", "creator": "Nintendo", "status": "done", "platform": "Nintendo DS", "cover": "covers/game-new-super-mario-bros.jpg"}, {"type": "game", "title": "Prince of Persia", "creator": "Ubisoft", "status": "done", "platform": "PlayStation 2", "cover": "covers/game-prince-of-persia.jpg"}, {"type": "game", "title": "Resident Evil 4", "creator": "Capcom", "status": "done", "platform": "Wii", "cover": "covers/game-resident-evil-4.jpg"}, {"type": "game", "title": "Super Mario 64", "creator": "Nintendo", "status": "done", "platform": "Nintendo 64", "cover": "covers/game-super-mario-64.jpg"}, {"type": "game", "title": "Super Mario Bros. 3", "creator": "Nintendo", "status": "done", "cover": "covers/game-super-mario-bros-3.jpg"}];
+const TYPES = { book: "Books", anime: "Anime", show: "Shows", movie: "Movies", game: "Games", article: "Articles", video: "Videos" };
+// Tag colors per type, and the "where it's from" tag for articles and videos.
+const COLOR = { book: "#2f6fdf", anime: "#d63c8c", show: "#7b4fd6", movie: "#c98a12", game: "#1e9e5a", article: "#e8601c", video: "#d4271c" };
+const sourceTag = i => {
+  if (i.type === "video") return /youtu/.test(i.url ?? "") ? "YouTube" : "Video";
+  if (i.type !== "article") return "";
+  const name = (i.source ?? "").replace(/\s*\(.*\)$/, "").trim();
+  return name || "Web page";
+};
+const DOING = { book: "Reading", article: "Reading", game: "Playing" };
+const AGAIN = { book: "Rereading", article: "Rereading", game: "Replaying" };
+const SECTIONS = [
+  ["in-progress", "Right now"],
+  ["rewatching", "Going through again"],
+  ["done", "Finished"],
+  ["queued", "Up next"],
+];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let type = "all", q = "";
+
+const counts = document.getElementById("counts");
+const shown = ITEMS.filter(i => i.status !== "dropped");
+counts.innerHTML = Object.entries(TYPES)
+  .map(([t, label]) => [label, shown.filter(i => i.type === t && (i.status === "done" || i.status === "rewatching")).length])
+  .filter(([, n]) => n)
+  .map(([label, n]) => `<span><b>${n}</b> ${(n === 1 && label !== "Anime" ? label.replace(/s$/, "") : label).toLowerCase()} finished</span>`).join("");
+
+const bar = document.getElementById("bar");
+const present = Object.keys(TYPES).filter(t => shown.some(i => i.type === t));
+bar.innerHTML = [["all", "All"], ...present.map(t => [t, TYPES[t]])]
+  .map(([t, l]) => `<button data-t="${t}" aria-pressed="${t === type}">${l}</button>`).join("")
+  + `<input type="search" placeholder="Search" aria-label="Search">`;
+bar.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  type = b.dataset.t;
+  bar.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+bar.querySelector("input").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); render(); });
+
+const card = i => {
+  const kicker = i.creator || ((i.source ?? "").match(/\((.*)\)/) ?? [])[1] || "";
+  const art = i.cover
+    ? `<img src="${esc(i.cover)}" alt="" loading="lazy">`
+    : `<div class="ph ${esc(i.type)}"><small>${esc(kicker)}</small><strong>${esc(i.title)}</strong></div>`;
+  const title = i.url ? `<a href="${esc(i.url)}" rel="noopener" target="_blank">${esc(i.title)}</a>` : esc(i.title);
+  // Line 1: rating or status, and the type. Line 2: who made it / where it was played.
+  const first = [];
+  if (i.rating) first.push(`<span class="stars">${"★".repeat(i.rating)}${"☆".repeat(Math.max(0, 5 - i.rating))}</span>`);
+  if (i.status === "in-progress") first.push(DOING[i.type] ?? "Watching");
+  if (i.status === "rewatching") first.push(AGAIN[i.type] ?? "Rewatching");
+  // Finished / Up next cards sit under that heading already, so only the stars show there.
+  const second = [i.creator, i.platform].filter(Boolean).map(esc).join(" · ");
+  return `<div class="item">
+    <div class="cover">${art}<div class="tags"><span class="tag" style="--c:${COLOR[i.type] ?? "#555"}">${esc(TYPES[i.type]?.replace(/s$/, "") ?? i.type)}</span>${sourceTag(i) ? `<span class="tag src">${esc(sourceTag(i))}</span>` : ""}</div></div>
+    <div class="title" title="${esc(i.title)}">${title}</div>
+    <div class="meta">${first.join(" · ") || "&nbsp;"}</div>
+    <div class="meta" title="${esc(second)}">${second || "&nbsp;"}</div>
+  </div>`;
+};
+
+const render = () => {
+  const list = shown
+    .filter(i => type === "all" || i.type === type)
+    .filter(i => !q || `${i.title} ${i.creator ?? ""}`.toLowerCase().includes(q));
+  const out = [];
+  for (const [s, label] of SECTIONS) {
+    const group = list.filter(i => i.status === s)
+      .sort((a, b) => s === "done"
+        ? (b.finished ?? "").localeCompare(a.finished ?? "") || (b.rating ?? 0) - (a.rating ?? 0) || a.title.localeCompare(b.title)
+        : a.title.localeCompare(b.title));
+    if (!group.length) continue;
+    out.push(`<h2>${label} <span>· ${group.length}</span></h2>`);
+    // Big sections are split by type (Books, Anime, Games...). Small ones stay together.
+    const split = type === "all" && (s === "done" || s === "queued") && new Set(group.map(i => i.type)).size > 1;
+    if (!split) { out.push(`<div class="grid">${group.map(card).join("")}</div>`); continue; }
+    for (const t of Object.keys(TYPES)) {
+      const sub = group.filter(i => i.type === t);
+      if (!sub.length) continue;
+      out.push(`<h3><i style="--c:${COLOR[t]}"></i>${TYPES[t]} <span>· ${sub.length}</span></h3><div class="grid">${sub.map(card).join("")}</div>`);
+    }
+  }
+  document.getElementById("list").innerHTML = out.join("") || `<p class="empty">Nothing here.</p>`;
+};
+render();
+document.getElementById("updated").textContent = "Updated " + new Date(document.lastModified).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+</script>
+</body>
+</html>

@@ -78,6 +78,10 @@
   #stats-sec { margin-top: 28px; }
   h2.mono { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 0;
     border-block: 1px solid var(--line); font-size: 1rem; font-weight: 600; letter-spacing: .08em; }
+  /* Paint the section rules past the content column without widening it. */
+  .status-group > summary > h2, #stats-h {
+    border-image: linear-gradient(var(--line), var(--line)) 1 / 1px 0 / 0 100vmax;
+  }
   h2 span, .category-count { color: var(--muted); font-variant-numeric: tabular-nums; }
   .category { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px;
     border: 1px solid var(--line); font-size: 1.125rem; font-weight: 650; line-height: 1.25; }
